@@ -81,6 +81,8 @@ extern void mnt_unpin(struct vfsmount *mnt);
 extern int __mnt_is_readonly(struct vfsmount *mnt);
 
 struct file_system_type;
+struct path;
+extern struct vfsmount *clone_private_mount(const struct path *path);
 extern struct vfsmount *vfs_kern_mount(struct file_system_type *type,
 				      int flags, const char *name,
 				      void *data);

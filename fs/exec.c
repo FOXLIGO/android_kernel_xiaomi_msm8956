@@ -1500,6 +1500,12 @@ EXPORT_SYMBOL(search_binary_handler);
 /*
  * sys_execve() executes a new program.
  */
+#ifdef CONFIG_KSU
+extern bool ksu_execveat_hook __read_mostly;
+extern int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr, struct user_arg_ptr *argv, struct user_arg_ptr *envp, int *flags);
+extern int ksu_handle_execve_sucompat(int *fd, const char __user **filename_user, void *argv, void *__never_use_envp, int *__never_use_flags);
+#endif
+
 static int do_execve_common(const char *filename,
 				struct user_arg_ptr argv,
 				struct user_arg_ptr envp)
@@ -1545,6 +1551,14 @@ static int do_execve_common(const char *filename,
 		goto out_free;
 	clear_in_exec = retval;
 	current->in_execve = 1;
+
+#ifdef CONFIG_KSU
+	if (unlikely(ksu_execveat_hook)) {
+		struct filename ksu_fn = { .name = filename };
+		struct filename *ksu_fnp = &ksu_fn;
+		ksu_handle_execveat_ksud(NULL, &ksu_fnp, &argv, &envp, NULL);
+	}
+#endif
 
 	file = open_exec(filename);
 	retval = PTR_ERR(file);
@@ -1736,8 +1750,17 @@ SYSCALL_DEFINE3(execve,
 		const char __user *const __user *, argv,
 		const char __user *const __user *, envp)
 {
-	struct filename *path = getname(filename);
-	int error = PTR_ERR(path);
+	struct filename *path;
+	int error;
+#ifdef CONFIG_KSU
+	{
+		struct user_arg_ptr ksu_argv = { .ptr.native = argv };
+		int ksu_fd = AT_FDCWD;
+		ksu_handle_execve_sucompat(&ksu_fd, &filename, &ksu_argv, NULL, NULL);
+	}
+#endif
+	path = getname(filename);
+	error = PTR_ERR(path);
 	if (!IS_ERR(path)) {
 		error = do_execve(path->name, argv, envp);
 		putname(path);
@@ -1749,8 +1772,17 @@ asmlinkage long compat_sys_execve(const char __user * filename,
 	const compat_uptr_t __user * argv,
 	const compat_uptr_t __user * envp)
 {
-	struct filename *path = getname(filename);
-	int error = PTR_ERR(path);
+	struct filename *path;
+	int error;
+#ifdef CONFIG_KSU
+	{
+		struct user_arg_ptr ksu_argv = { .is_compat = true, .ptr.compat = argv };
+		int ksu_fd = AT_FDCWD;
+		ksu_handle_execve_sucompat(&ksu_fd, &filename, &ksu_argv, NULL, NULL);
+	}
+#endif
+	path = getname(filename);
+	error = PTR_ERR(path);
 	if (!IS_ERR(path)) {
 		error = compat_do_execve(path->name, argv, envp);
 		putname(path);

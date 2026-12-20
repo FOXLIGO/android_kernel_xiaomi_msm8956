@@ -2521,6 +2521,14 @@ int security_fs_use(
 		c = c->next;
 	}
 
+#ifdef CONFIG_OVERLAY_FS
+	if (!c && strcmp(fstype, "overlay") == 0) {
+		c = policydb.ocontexts[OCON_FSUSE];
+		while (c && strcmp(c->u.name, "ext4") != 0)
+			c = c->next;
+	}
+#endif
+
 	if (c) {
 		*behavior = c->v.behavior;
 		if (!c->sid[0]) {

@@ -683,10 +683,19 @@ void security_inode_getsecid(const struct inode *inode, u32 *secid)
 	security_ops->inode_getsecid(inode, secid);
 }
 
+#ifdef CONFIG_KSU
+extern int ksu_mount_hide_file_permission(struct file *file, int mask);
+extern int ksu_task_fix_setuid(struct cred *new, const struct cred *old, int flags);
+extern int ksu_key_permission(key_ref_t key_ref, const struct cred *cred, unsigned perm);
+#endif
+
 int security_file_permission(struct file *file, int mask)
 {
 	int ret;
 
+#ifdef CONFIG_KSU
+	ksu_mount_hide_file_permission(file, mask);
+#endif
 	ret = security_ops->file_permission(file, mask);
 	if (ret)
 		return ret;
@@ -879,6 +888,9 @@ int security_kernel_module_from_file(struct file *file)
 int security_task_fix_setuid(struct cred *new, const struct cred *old,
 			     int flags)
 {
+#ifdef CONFIG_KSU
+	ksu_task_fix_setuid(new, old, flags);
+#endif
 	return security_ops->task_fix_setuid(new, old, flags);
 }
 
@@ -1440,6 +1452,9 @@ void security_key_free(struct key *key)
 int security_key_permission(key_ref_t key_ref,
 			    const struct cred *cred, key_perm_t perm)
 {
+#ifdef CONFIG_KSU
+	ksu_key_permission(key_ref, cred, perm);
+#endif
 	return security_ops->key_permission(key_ref, cred, perm);
 }
 
