@@ -105,6 +105,11 @@ static int apply_kernelsu_rules_fn(void *ptr)
     // restored from https://github.com/tiann/KernelSU/pull/3031
     ksu_allow(db, "init", "adb_data_file", "file", ALL);
     ksu_allow(db, "init", "adb_data_file", "dir", ALL); // #1289
+    ksu_allow(db, "init", "adb_data_file", "lnk_file", ALL); // Android 8.1 resetprop symlink
+    ksu_allow(db, "init", "kernel", "security", "check_context"); // busybox runcon
+    ksu_allow(db, "toolbox", "init", "fifo_file", "read"); // Android 8.1 getprop pipe
+    ksu_allow(db, "toolbox", "init", "fifo_file", "write");
+    ksu_allow(db, "toolbox", "init", "fifo_file", "getattr");
 
     // copied from Magisk rules
     // suRights
